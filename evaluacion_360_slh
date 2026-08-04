@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación 360° · Colaborador a Jefe(a) de Área · Grupo Saint Luke's</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-900:#0B2545; --navy-800:#0F2E56; --navy-700:#134074; --navy-500:#2461A8;
+    --gold-500:#C9A227; --gold-300:#E4C567;
+    --bg:#F4F6F9; --card:#FFFFFF; --ink:#1B2733; --ink-soft:#5C6B7A; --line:#DDE4EC;
+    --crit:#8C2A22; --crit-bg:#F8E8E6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.01em; color:var(--navy-900);}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* Barra de avance */
+  #progressbar{
+    position:sticky; top:0; z-index:50;
+    background:var(--navy-900); color:#fff;
+    padding:10px 16px; display:flex; align-items:center; gap:12px;
+    box-shadow:0 2px 10px rgba(11,37,69,0.25);
+  }
+  #progressbar .label{
+    font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
+    color:var(--gold-300); white-space:nowrap; font-weight:600;
+  }
+  #progressbar .track{flex:1; height:6px; background:rgba(255,255,255,0.15); border-radius:4px; overflow:hidden;}
+  #progressbar .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--gold-500),var(--gold-300)); transition:width .35s ease;}
+  #progressbar .pct{font-family:'IBM Plex Mono',monospace; font-size:13px; min-width:38px; text-align:right;}
+
+  /* Encabezado compacto */
+  .hero{
+    background:linear-gradient(180deg,var(--navy-900),var(--navy-700));
+    color:#fff; padding:26px 20px 30px;
+  }
+  .hero-inner{max-width:760px; margin:0 auto;}
+  .eyebrow{font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold-300); font-weight:600; margin-bottom:8px;}
+  .hero h1{color:#fff; font-size:clamp(20px,3.4vw,28px); line-height:1.2; margin:0;}
+
+  main{max-width:760px; margin:0 auto; padding:0 16px 40px;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:22px; margin-top:-14px; box-shadow:0 10px 26px rgba(11,37,69,0.08);
+  }
+
+  .step{display:none;}
+  .step.active{display:block;}
+
+  .step-meta{
+    display:flex; align-items:center; gap:10px; margin-bottom:4px;
+    font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--gold-500); font-weight:600;
+  }
+  .step h2{margin:0 0 4px; font-size:20px;}
+  .step .sub{font-size:13.5px; color:var(--ink-soft); line-height:1.55; margin:0 0 16px;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:600px){.grid2{grid-template-columns:1fr;}}
+  label.field-label{display:block; font-size:13px; font-weight:600; color:var(--navy-800); margin-bottom:6px;}
+  input[type=text], input[type=date], select, textarea{
+    width:100%; max-width:100%; padding:11px 12px;
+    border:1.5px solid var(--line); border-radius:8px;
+    font-family:'Inter',sans-serif; font-size:16px; color:var(--ink); background:#fff;
+  }
+  input:focus, select:focus, textarea:focus{outline:none; border-color:var(--navy-500);}
+  textarea{resize:vertical; min-height:80px;}
+  .field{margin-bottom:14px;}
+  .anon-toggle{display:flex; align-items:center; gap:10px; padding:12px 14px; background:var(--bg); border-radius:8px; margin-top:6px;}
+  .anon-toggle input{width:16px; height:16px; flex:0 0 auto;}
+  .anon-toggle span{font-size:13px; color:var(--ink-soft); line-height:1.45;}
+  .hint{font-size:12.5px; color:var(--ink-soft); margin-top:10px; line-height:1.5;}
+
+  .item{padding:14px 0; border-bottom:1px solid var(--line);}
+  .item:last-child{border-bottom:none;}
+  .item p.qtext{margin:0 0 10px; font-size:14.5px; line-height:1.5;}
+  .item.pendiente .pip{border-color:#E8B4AE;}
+  input.faltante, select.faltante{border-color:var(--crit); background:var(--crit-bg);}
+
+  .scale{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
+  .scale label{position:relative; display:block; text-align:center; cursor:pointer; min-width:0;}
+  .scale input{position:absolute; top:0; left:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;}
+  .scale .pip{
+    display:block; border:1.5px solid var(--line); border-radius:8px;
+    padding:9px 3px 8px; font-size:11px; color:var(--ink-soft); font-weight:600;
+    transition:all .15s; line-height:1.3; overflow-wrap:break-word;
+  }
+  .scale .pip .num{display:block; font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--navy-800); margin-bottom:2px;}
+  .scale input:checked + .pip{background:var(--navy-900); border-color:var(--navy-900); color:var(--gold-300);}
+  .scale input:checked + .pip .num{color:#fff;}
+  .scale input:focus-visible + .pip{outline:2px solid var(--gold-500); outline-offset:2px;}
+  @media (max-width:400px){
+    .scale{gap:4px;}
+    .scale .pip{font-size:9.5px; padding:8px 2px 7px;}
+    .scale .pip .num{font-size:13px;}
+  }
+
+  /* Navegación */
+  .nav{
+    display:flex; gap:10px; align-items:center; justify-content:space-between;
+    margin-top:22px; padding-top:18px; border-top:1px solid var(--line);
+  }
+  button{font-family:'Inter',sans-serif; cursor:pointer; border-radius:9px; font-weight:600;}
+  .btn-next{background:var(--navy-900); color:#fff; border:none; padding:14px 26px; font-size:15px; flex:1;}
+  .btn-next:hover{background:var(--navy-700);}
+  .btn-next:active{transform:scale(0.98);}
+  .btn-back{background:#fff; color:var(--navy-800); border:1.5px solid var(--navy-800); padding:13px 20px; font-size:14px;}
+  .btn-back:hover{background:var(--bg);}
+  .btn-back[hidden]{display:none;}
+  .step-count{font-size:12px; color:var(--ink-soft); text-align:center; margin-top:12px;}
+
+  .error-msg{
+    color:var(--crit); background:var(--crit-bg); border-radius:8px;
+    padding:10px 14px; font-size:13.5px; margin-top:14px; display:none; line-height:1.5;
+  }
+
+  footer{text-align:center; color:var(--ink-soft); font-size:12px; padding:24px 20px 36px; line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div id="progressbar">
+  <span class="label">Avance</span>
+  <div class="track"><div class="fill" id="progressFill"></div></div>
+  <span class="pct mono" id="progressPct">0%</span>
+</div>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Grupo Saint Luke's Hospitals · Capital Humano</div>
+    <h1>Evaluación 360° — Colaborador(a) a Jefe(a) de Área</h1>
+  </div>
+</div>
+
+<main>
+  <div class="card">
+    <div id="stepsContainer"></div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="nav" id="navBar">
+      <button type="button" class="btn-back" id="btnBack" hidden>← Anterior</button>
+      <button type="button" class="btn-next" id="btnNext">Continuar →</button>
+    </div>
+    <div class="step-count" id="stepCount"></div>
+  </div>
+</main>
+
+<footer>
+  Grupo Saint Luke's Hospitals · Departamento de Capacitación y Enseñanza · Capital Humano<br>
+  Herramienta de uso interno — Evaluación 360°
+</footer>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbym0eH6Jg0fJB-Av7nBdYRNA8D1YnSzGKX8fLLznnI8HP_IVkxqsPfJwikloxRgDYpWug/exec";
+
+const DIMENSIONS = [
+  {id:'liderazgo', title:'Liderazgo y Dirección', items:[
+    'Comunica con claridad los objetivos y prioridades del área.',
+    'Da el ejemplo con su actitud y compromiso hacia el trabajo.',
+    'Toma decisiones oportunas ante los retos del día a día.',
+    'Inspira confianza y motivación en el equipo.']},
+  {id:'comunicacion', title:'Comunicación Efectiva', items:[
+    'Escucha las ideas y opiniones del equipo antes de decidir.',
+    'Explica de forma clara instrucciones y cambios importantes.',
+    'Mantiene informado al equipo sobre asuntos que le afectan.',
+    'Es accesible y está disponible cuando se le necesita.']},
+  {id:'equipo', title:'Trabajo en Equipo y Colaboración', items:[
+    'Fomenta la colaboración entre los integrantes del área.',
+    'Resuelve los conflictos de forma justa y oportuna.',
+    'Reconoce y valora el esfuerzo colectivo del equipo.',
+    'Promueve un ambiente de respeto entre compañeros(as).']},
+  {id:'desarrollo', title:'Desarrollo y Retroalimentación', items:[
+    'Brinda retroalimentación clara y constructiva sobre mi desempeño.',
+    'Identifica oportunidades de crecimiento y capacitación para mí.',
+    'Reconoce mis logros y contribuciones al equipo.',
+    'Me apoya para desarrollar nuevas habilidades.']},
+  {id:'organizacion', title:'Organización y Gestión del Trabajo', items:[
+    'Distribuye las cargas de trabajo de forma equitativa.',
+    'Establece metas claras y alcanzables para el área.',
+    'Da seguimiento oportuno a pendientes y proyectos.',
+    'Administra bien los recursos y tiempos del área.']},
+  {id:'confianza', title:'Confianza y Ambiente Laboral', items:[
+    'Genera un ambiente de trabajo seguro y de confianza.',
+    'Actúa con congruencia entre lo que dice y lo que hace.',
+    'Trata con respeto y equidad a todos los integrantes del equipo.',
+    'Puedo expresar mi opinión sin temor a represalias.']}
+];
+
+const SCALE = [
+  {v:1,label:'Nunca'},{v:2,label:'Rara vez'},{v:3,label:'A veces'},
+  {v:4,label:'Frecuente'},{v:5,label:'Siempre'}
+];
+
+const ESCALA_TXT = 'Escala: 1 = Nunca · 2 = Rara vez · 3 = A veces · 4 = Frecuentemente · 5 = Siempre';
+const stepsContainer = document.getElementById('stepsContainer');
+let totalQuestions = 0;
+
+/* Paso 0 — Datos generales */
+const paso0 = document.createElement('div');
+paso0.className = 'step';
+paso0.dataset.type = 'datos';
+paso0.innerHTML = `
+  <div class="step-meta"><span>Inicio</span></div>
+  <h2>Datos generales</h2>
+  <p class="sub">Fortalecer el liderazgo y la comunicación efectiva con el equipo, promoviendo un ambiente de trabajo colaborativo y de confianza.</p>
+  <div class="grid2">
+    <div class="field">
+      <label class="field-label" for="jefe">Nombre del/de la Jefe(a) de Área evaluado(a) *</label>
+      <input type="text" id="jefe">
+    </div>
+    <div class="field">
+      <label class="field-label" for="area">Área / Departamento *</label>
+      <input type="text" id="area">
+    </div>
+    <div class="field">
+      <label class="field-label" for="entidad">Entidad *</label>
+      <select id="entidad">
+        <option value="" disabled selected>Selecciona una entidad</option>
+        <option>VIE Hospital de México</option>
+        <option>ST Josephs</option>
+        <option>Hospital Sayulita</option>
+        <option>STL Loreto</option>
+        <option>Puerto Rico CSL</option>
+        <option>911 Bay Watch Ambulance</option>
+        <option>Lovalgo</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field-label" for="fecha">Fecha *</label>
+      <input type="date" id="fecha">
+    </div>
+  </div>
+  <div class="field">
+    <label class="field-label" for="evaluador">Nombre del/de la colaborador(a) evaluador(a)</label>
+    <input type="text" id="evaluador" placeholder="Opcional si eliges evaluación anónima">
+    <div class="anon-toggle">
+      <input type="checkbox" id="anonimo">
+      <span>Deseo que mi evaluación sea <strong>anónima</strong>. Mis respuestas se usarán únicamente de forma agregada.</span>
+    </div>
+  </div>
+  <p class="hint">${ESCALA_TXT}</p>
+`;
+stepsContainer.appendChild(paso0);
+
+/* Pasos 1–6 — Dimensiones */
+DIMENSIONS.forEach((dim, dIdx) => {
+  const el = document.createElement('div');
+  el.className = 'step';
+  el.dataset.type = 'dim';
+  let itemsHtml = '';
+  dim.items.forEach((text, iIdx) => {
+    const qname = `${dim.id}_${iIdx}`;
+    totalQuestions++;
+    let scaleHtml = '';
+    SCALE.forEach(s => {
+      scaleHtml += `<label><input type="radio" name="${qname}" value="${s.v}" class="likert" aria-label="${s.v} - ${s.label}"><span class="pip"><span class="num">${s.v}</span>${s.label}</span></label>`;
+    });
+    itemsHtml += `<div class="item" data-q="${qname}"><p class="qtext">${text}</p><div class="scale">${scaleHtml}</div></div>`;
+  });
+  el.innerHTML = `
+    <div class="step-meta"><span>Sección ${String(dIdx+1).padStart(2,'0')} de 06</span></div>
+    <h2>${dim.title}</h2>
+    <p class="sub">${ESCALA_TXT}</p>
+    ${itemsHtml}
+  `;
+  stepsContainer.appendChild(el);
+});
+
+/* Paso final — Comentarios */
+const pasoFinal = document.createElement('div');
+pasoFinal.className = 'step';
+pasoFinal.dataset.type = 'comentarios';
+pasoFinal.innerHTML = `
+  <div class="step-meta"><span>Cierre</span></div>
+  <h2>Comentarios abiertos</h2>
+  <p class="sub">Opcionales, pero muy valiosos para el análisis.</p>
+  <div class="field">
+    <label class="field-label" for="fortalezas">¿Qué fortalezas destacas de tu jefe(a) de área?</label>
+    <textarea id="fortalezas" placeholder="Describe con ejemplos concretos, si es posible..."></textarea>
+  </div>
+  <div class="field">
+    <label class="field-label" for="oportunidad">¿Qué áreas de oportunidad identificas?</label>
+    <textarea id="oportunidad" placeholder="Sé específico(a) y constructivo(a)..."></textarea>
+  </div>
+  <div class="field">
+    <label class="field-label" for="comentario">Comentario general adicional</label>
+    <textarea id="comentario" placeholder="Cualquier otro comentario que quieras compartir..."></textarea>
+  </div>
+`;
+stepsContainer.appendChild(pasoFinal);
+
+/* Pantalla de agradecimiento */
+const pasoGracias = document.createElement('div');
+pasoGracias.className = 'step';
+pasoGracias.dataset.type = 'gracias';
+pasoGracias.innerHTML = `
+  <div style="text-align:center; padding:26px 6px;">
+    <div class="step-meta" style="justify-content:center;"><span>Evaluación enviada</span></div>
+    <h2 style="margin-top:8px;">¡Gracias por tu evaluación!</h2>
+    <p class="sub" style="max-width:440px; margin:12px auto 0;">
+      Tus respuestas fueron registradas correctamente. La información se analiza
+      de forma confidencial por Capital Humano como parte del proceso de
+      evaluación de desempeño.
+    </p>
+  </div>
+`;
+stepsContainer.appendChild(pasoGracias);
+
+const steps = Array.from(document.querySelectorAll('.step'));
+const btnNext = document.getElementById('btnNext');
+const btnBack = document.getElementById('btnBack');
+const errorMsg = document.getElementById('errorMsg');
+const stepCount = document.getElementById('stepCount');
+const navBar = document.getElementById('navBar');
+let current = 0;
+
+document.getElementById('fecha').valueAsDate = new Date();
+document.getElementById('anonimo').addEventListener('change', function(){
+  const ev = document.getElementById('evaluador');
+  if(this.checked){ ev.value=''; ev.disabled=true; ev.placeholder='Evaluación anónima'; }
+  else { ev.disabled=false; ev.placeholder='Opcional si eliges evaluación anónima'; }
+});
+
+function updateProgress(){
+  const checked = document.querySelectorAll('input.likert:checked').length;
+  const req = ['jefe','area','entidad','fecha'];
+  const filled = req.filter(id => document.getElementById(id).value.trim() !== '').length;
+  const pct = Math.round(((checked + filled)/(totalQuestions + req.length))*100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+}
+document.addEventListener('change', updateProgress);
+document.addEventListener('input', updateProgress);
+
+// Al corregir un campo, se quita la marca roja de inmediato
+['jefe','area','entidad','fecha'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { if(el.value.trim()!=='') el.classList.remove('faltante'); });
+  el.addEventListener('change', () => { if(el.value.trim()!=='') el.classList.remove('faltante'); });
+});
+
+function showStep(i){
+  steps.forEach((s,idx) => s.classList.toggle('active', idx === i));
+  current = i;
+  errorMsg.style.display = 'none';
+
+  const tipo = steps[i].dataset.type;
+  btnBack.hidden = (i === 0 || tipo === 'gracias');
+  if(tipo === 'gracias'){
+    navBar.style.display = 'none';
+    stepCount.textContent = '';
+  } else {
+    navBar.style.display = 'flex';
+    btnNext.textContent = (tipo === 'comentarios') ? 'Enviar evaluación' : 'Continuar →';
+    stepCount.textContent = `Paso ${i+1} de ${steps.length-1}`;
+  }
+  window.scrollTo({top:0, behavior:'auto'});
+}
+
+btnNext.addEventListener('click', () => {
+  const paso = steps[current];
+  const tipo = paso.dataset.type;
+
+  if(tipo === 'datos'){
+    const req = [
+      {id:'jefe', nombre:'Nombre del/de la Jefe(a) de Área'},
+      {id:'area', nombre:'Área / Departamento'},
+      {id:'entidad', nombre:'Entidad'},
+      {id:'fecha', nombre:'Fecha'}
+    ];
+    const faltan = [];
+    req.forEach(f => {
+      const el = document.getElementById(f.id);
+      const vacio = el.value.trim()==='';
+      el.classList.toggle('faltante', vacio);
+      if(vacio) faltan.push(f.nombre);
+    });
+    if(faltan.length){
+      // Sin .focus(): en iOS el foco arrastra la página hasta arriba y el
+      // usuario percibe que "se regresa sola". El aviso se muestra aquí mismo.
+      errorMsg.innerHTML = '<strong>Falta completar:</strong> ' + faltan.join(', ') +
+        '. Desliza hacia arriba para llenarlos (aparecen marcados en rojo).';
+      errorMsg.style.display = 'block';
+      errorMsg.scrollIntoView({block:'nearest'});
+      return;
+    }
+  }
+
+  if(tipo === 'dim'){
+    let pendientes = 0;
+    paso.querySelectorAll('.item').forEach(item => {
+      const ok = item.querySelector('input.likert:checked');
+      item.classList.toggle('pendiente', !ok);
+      if(!ok) pendientes++;
+    });
+    if(pendientes){
+      errorMsg.innerHTML = `Falta responder <strong>${pendientes} pregunta(s)</strong> de esta sección. Desliza hacia arriba: aparecen marcadas en rojo.`;
+      errorMsg.style.display = 'block';
+      errorMsg.scrollIntoView({block:'nearest'});
+      return;
+    }
+  }
+
+  if(tipo === 'comentarios'){ enviar(); return; }
+
+  showStep(current + 1);
+});
+
+btnBack.addEventListener('click', () => showStep(current - 1));
+
+function enviar(){
+  const dimScores = {};
+  DIMENSIONS.forEach(dim => {
+    let sum = 0;
+    dim.items.forEach((_, iIdx) => {
+      sum += parseInt(document.querySelector(`input[name="${dim.id}_${iIdx}"]:checked`).value, 10);
+    });
+    dimScores[dim.id] = sum / dim.items.length;
+  });
+  const vals = Object.values(dimScores);
+  const overall = vals.reduce((a,b)=>a+b,0) / vals.length;
+
+  let clasificacion;
+  if(overall >= 4.5) clasificacion = 'Excelente';
+  else if(overall >= 3.5) clasificacion = 'Bueno';
+  else if(overall >= 2.5) clasificacion = 'En desarrollo';
+  else clasificacion = 'Área crítica — requiere atención';
+
+  const anonimo = document.getElementById('anonimo').checked;
+  const raw = {};
+  DIMENSIONS.forEach(dim => {
+    dim.items.forEach((text, iIdx) => {
+      const qname = `${dim.id}_${iIdx}`;
+      raw[qname] = { pregunta:text, valor:Number(document.querySelector(`input[name="${qname}"]:checked`).value) };
+    });
+  });
+
+  const payload = {
+    jefe: document.getElementById('jefe').value,
+    area: document.getElementById('area').value,
+    entidad: document.getElementById('entidad').value,
+    fecha: document.getElementById('fecha').value,
+    evaluador: anonimo ? 'Anónimo' : (document.getElementById('evaluador').value || 'No especificado'),
+    anonimo,
+    dimScores,
+    overall: Number(overall.toFixed(2)),
+    clasificacion,
+    fortalezas: document.getElementById('fortalezas').value || '(sin comentarios)',
+    oportunidad: document.getElementById('oportunidad').value || '(sin comentarios)',
+    comentario: document.getElementById('comentario').value || '(sin comentarios)',
+    raw
+  };
+
+  showStep(steps.length - 1);
+
+  if(APPS_SCRIPT_URL && APPS_SCRIPT_URL.indexOf('PEGA_AQUI') === -1){
+    fetch(APPS_SCRIPT_URL, {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    }).catch(()=>{});
+  }
+}
+
+showStep(0);
+updateProgress();
+</script>
+
+</body>
+</html>
